@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FixIt India | Appliance Repair Management</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- Razorpay Checkout Script -->
+  <script src="https://razorpay.com"></script>
+</head>
+<body>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container"></div>
+
+  <!-- ================= AUTHENTICATION VIEW ================= -->
+  <section id="auth-view" class="auth-container">
+    <div class="auth-card">
+      <div class="brand-header">
+        <span class="logo-icon">🔧</span>
+        <h1>FixIt India</h1>
+        <p>Smart Appliance Repair & Service Hub</p>
+      </div>
+
+      <!-- Auth Tabs -->
+      <div class="tab-buttons">
+        <button id="tab-login" class="active" onclick="switchAuthTab('login')">Login</button>
+        <button id="tab-register" onclick="switchAuthTab('register')">Register</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="login-form" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" id="login-email" placeholder="e.g. admin@fixit.in" required />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="login-password" placeholder="••••••••" required />
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Login to Dashboard</button>
+
+        <div class="demo-credentials">
+          <p><strong>Quick Demo Logins (Click to fill):</strong></p>
+          <button type="button" class="chip" onclick="fillDemo('admin@fixit.in', '1234')">👑 Admin</button>
+          <button type="button" class="chip" onclick="fillDemo('tech@fixit.in', '1234')">🛠️ Technician</button>
+          <button type="button" class="chip" onclick="fillDemo('user@fixit.in', '1234')">🏠 Customer</button>
+        </div>
+      </form>
+
+      <!-- Register Form -->
+      <form id="register-form" class="hidden" onsubmit="handleRegister(event)">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" id="reg-name" placeholder="e.g. Aarav Sharma" required />
+        </div>
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" id="reg-email" placeholder="aarav@example.in" required />
+        </div>
+        <div class="form-group">
+          <label>Select Role</label>
+          <select id="reg-role" required>
+            <option value="Customer">Customer (Book Repairs)</option>
+            <option value="Technician">Technician (Resolve Jobs)</option>
+            <option value="Admin">Admin (Manage System)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Password (min 4 chars)</label>
+          <input type="password" id="reg-password" minlength="4" placeholder="Create password" required />
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Create Account</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ================= MAIN APP DASHBOARD ================= -->
+  <section id="app-view" class="hidden">
+    <!-- Top Navbar -->
+    <header class="navbar">
+      <div class="nav-brand">
+        <span>🔧 FixIt India</span>
+        <span id="role-badge" class="badge role-badge">Role</span>
+      </div>
+      <div class="nav-user">
+        <span id="welcome-text">Hello, User</span>
+        <button class="btn btn-outline btn-sm" onclick="handleLogout()">Logout</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- KPI / Basic Reports Section -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <h3>Total Requests</h3>
+          <p id="stat-total">0</p>
+        </div>
+        <div class="stat-card">
+          <h3>Pending / In-Progress</h3>
+          <p id="stat-active">0</p>
+        </div>
+        <div class="stat-card">
+          <h3>Completed Repairs</h3>
+          <p id="stat-completed">0</p>
+        </div>
+        <div class="stat-card highlight">
+          <h3>Total Revenue / Spent (₹)</h3>
+          <p id="stat-revenue">₹0</p>
+        </div>
+      </div>
+
+      <!-- Action Bar & Search/Filter -->
+      <div class="controls-bar">
+        <div class="search-filters">
+          <input type="text" id="search-input" placeholder="🔍 Search appliance, customer, or ID..." oninput="renderRequests()" />
+          <select id="status-filter" onchange="renderRequests()">
+            <option value="ALL">All Statuses</option>
+            <option value="Pending">⏳ Pending</option>
+            <option value="Assigned">👷 Assigned</option>
+            <option value="In Progress">🔧 In Progress</option>
+            <option value="Completed">✅ Completed</option>
+          </select>
+        </div>
+
+        <!-- Only Customer & Admin can create new requests -->
+        <button id="btn-new-request" class="btn btn-primary" onclick="openRequestModal()">
+          + Book New Repair
+        </button>
+      </div>
+
+      <!-- Repair Requests Table / Cards -->
+      <div class="card">
+        <div class="card-header">
+          <h2>Service Requests & Workflow</h2>
+          <button class="btn btn-outline btn-sm" onclick="exportCSV()">📥 Export CSV Report</button>
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Ticket ID</th>
+                <th>Appliance & Issue</th>
+                <th>Customer & Location</th>
+                <th>Technician</th>
+                <th>Est. Cost (₹)</th>
+                <th>Status</th>
+                <th>Payment</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="requests-tbody">
+              <!-- Dynamically populated by app.js -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ================= MODAL: CREATE / EDIT REPAIR REQUEST ================= -->
+  <div id="request-modal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modal-title">Book Appliance Repair</h3>
+        <span class="close-btn" onclick="closeRequestModal()">&times;</span>
+      </div>
+      <form id="request-form" onsubmit="saveRequest(event)">
+        <input type="hidden" id="req-id" />
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Appliance Type *</label>
+            <select id="req-appliance" onchange="autoEstimatePrice()" required>
+              <option value="">-- Choose Appliance --</option>
+              <option value="Split AC">❄️ Split / Window AC</option>
+              <option value="Washing Machine">🧺 Washing Machine</option>
+              <option value="Refrigerator">🧊 Refrigerator</option>
+              <option value="Microwave Oven">🍲 Microwave Oven</option>
+              <option value="Water Purifier (RO)">💧 Water Purifier (RO)</option>
+              <option value="Smart TV">📺 LED / Smart TV</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Estimated Charges (₹) *</label>
+            <input type="number" id="req-cost" min="100" step="50" placeholder="e.g. 799" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Describe the Issue *</label>
+          <textarea id="req-issue" rows="2" placeholder="e.g. AC not cooling properly, making water noise..." required></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>Service Address (Type or Pin on Google Maps) *</label>
+          <div class="address-input-group">
+            <input type="text" id="req-address" placeholder="e.g. Sector 17, Chandigarh, Punjab" required />
+            <button type="button" class="btn btn-outline btn-sm" onclick="locateOnMap()">📍 Update Map</button>
+          </div>
+          <!-- Interactive Google Map Container -->
+          <div id="google-map" class="map-box"></div>
+          <small class="hint">Tip: Click anywhere on the map or enter your city/area to pin your exact service location.</small>
+        </div>
+
+        <!-- Admin Only: Assign Technician & Status -->
+        <div id="admin-fields" class="form-row hidden">
+          <div class="form-group">
+            <label>Assign Technician</label>
+            <select id="req-tech">
+              <option value="Unassigned">-- Unassigned --</option>
+              <option value="Rajesh Verma">Rajesh Verma (AC & Fridge)</option>
+              <option value="Simranjeet Singh">Simranjeet Singh (Electronics)</option>
+              <option value="Vikram Malhotra">Vikram Malhotra (All Appliances)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Workflow Status</label>
+            <select id="req-status">
+              <option value="Pending">Pending</option>
+              <option value="Assigned">Assigned</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Completed">Completed</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="closeRequestModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Request</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Google Maps JS API (Replace YOUR_API_KEY with your Google Cloud Maps API key) -->
+  <script src="https://googleapis.com" async defer onerror="handleMapLoadError()"></script>
+  <script src="app.js"></script>
+</body>
+</html>
